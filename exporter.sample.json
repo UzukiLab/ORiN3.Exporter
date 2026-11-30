@@ -1,0 +1,104 @@
+{
+  // Azemichi.ORiN3.Exporter sample configuration.
+  // Durations: 500ms / 30s / 10m / 1h. Option values written as { "fromFile": "path" } are read from that file
+  // (relative to this file), so secrets stay out of the configuration.
+  "remoteEngine": "http://127.0.0.1:7103",
+  "listen": "http://0.0.0.0:9464",
+  "staleAfter": "15m",
+  "providers": [
+    {
+      "name": "switchbot",
+      "id": "EF3AD9B9-B20B-4FB1-B852-CCA74557F2A0",
+      "version": "1.0.0-beta.1",
+      "objects": [
+        {
+          "controller": "Bluetooth",
+          "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Controller.BluetoothController, Azemichi.ORiN3.Provider.SwitchBot.Meter",
+          "option": { "@Version": "1.0.0" },
+          "connect": true,
+          "labels": { "site": "自宅" },
+          "children": [
+            {
+              "controller": "Balcony",
+              "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Controller.ThermoHygrometerController, Azemichi.ORiN3.Provider.SwitchBot.Meter",
+              "option": { "@Version": "1.0.0", "MAC Address": "E4:56:78:9A:BC:DE" },
+              "connect": true,
+              "labels": { "area": "ベランダ", "device": "防水温湿度計" },
+              "variables": [
+                { "name": "Temperature", "valueType": "double", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.TemperatureVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "env_temperature_celsius", "help": "Air temperature." },
+                { "name": "Humidity", "valueType": "double", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.HumidityVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "env_humidity_percent", "help": "Relative humidity." },
+                { "name": "DewPoint", "valueType": "double", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.DewPointVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "env_dew_point_celsius", "help": "Dew point." },
+                { "name": "SaturationDeficit", "valueType": "double", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.SaturationDeficitVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "env_saturation_deficit_grams_per_cubic_meter", "help": "Saturation deficit (VPD)." },
+                { "name": "IsAlive", "valueType": "bool", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.IsAliveVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "device_up", "help": "1 while the device is being received." },
+                { "name": "Battery", "valueType": "int", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.BatteryVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "5m", "metric": "device_battery_percent", "help": "Battery level." },
+                { "name": "Rssi", "valueType": "int", "option": { "@Version": "1.0.0" }, "type": "Azemichi.ORiN3.Provider.SwitchBot.Meter.O3Object.Variable.RssiVariable, Azemichi.ORiN3.Provider.SwitchBot.Meter", "every": "30s", "metric": "device_rssi_dbm", "help": "Received signal strength." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mqtt",
+      "id": "1D90D67B-32B6-4B8C-AEEE-8935C169641F",
+      "version": "1.0.0",
+      "objects": [
+        {
+          // A Bambu Lab A1 mini in LAN-only + developer mode. Give each MQTT controller its own Client ID. Password = the access code encrypted by the ORiN3 Configurator.
+          "controller": "A1mini",
+          "type": "ORiN3.Provider.Mqtt.O3Object.Controller.SubscriberController, ORiN3.Provider.MQTT",
+          "option": {
+            "@Version": "1.0.0", "IP Address": "192.168.1.5", "Port Number": 8883, "Protocol Version": 1, "Client ID": "azemichi-exporter-sub",
+            "Use Credential": "True", "Username": "bblp", "Password": { "fromFile": "secrets/a1mini_password.txt" },
+            "Use Certificate": "True", "CA Path": "certs/bbl_ca_root.pem", "Certificate Path": "certs/dummy_client.pfx",
+            "SNI Hostname": "<printer serial number>", "Certificate Revocation Enabled": "False", "Self Signed Certificate Allowed": "True"
+          },
+          "connect": true,
+          "labels": { "site": "自宅", "area": "作業部屋", "device": "A1 mini" },
+          "events": [
+            {
+              "name": "Report",
+              "type": "ORiN3.Provider.Mqtt.O3Object.Event.StringMessageReceivedEvent, ORiN3.Provider.MQTT",
+              "option": { "@Version": "1.0.0", "Topic Filter": "device/<printer serial number>/report" },
+              "payload": { "field": "Payload", "format": "json", "merge": true },
+              "metrics": [
+                { "metric": "printer_state", "path": "$.print.gcode_state", "help": "Print state (1 for the current state).", "convert": { "stateSet": ["IDLE", "PREPARE", "RUNNING", "PAUSE", "FINISH", "FAILED"] } },
+                { "metric": "printer_progress_percent", "path": "$.print.mc_percent", "help": "Print progress." },
+                { "metric": "printer_remaining_seconds", "path": "$.print.mc_remaining_time", "help": "Estimated time left.", "convert": { "multiply": 60 } },
+                { "metric": "printer_layer", "path": "$.print.layer_num", "help": "Current layer." },
+                { "metric": "printer_total_layers", "path": "$.print.total_layer_num", "help": "Layers in the print." },
+                { "metric": "printer_nozzle_temperature_celsius", "path": "$.print.nozzle_temper", "help": "Nozzle temperature (kind=target: set point)." },
+                { "metric": "printer_nozzle_temperature_celsius", "path": "$.print.nozzle_target_temper", "labels": { "kind": "target" } },
+                { "metric": "printer_bed_temperature_celsius", "path": "$.print.bed_temper", "help": "Bed temperature (kind=target: set point)." },
+                { "metric": "printer_bed_temperature_celsius", "path": "$.print.bed_target_temper", "labels": { "kind": "target" } },
+                { "metric": "printer_error", "path": "$.print.print_error", "help": "Printer error code (0 = none)." },
+                { "metric": "device_rssi_dbm", "path": "$.print.wifi_signal", "convert": { "regex": "^(-?\\d+)" } }
+              ]
+            }
+          ]
+        },
+        {
+          // Asks the printer for a full report at start and every 10 minutes (do not go below 5 minutes).
+          "controller": "A1miniRequest",
+          "type": "ORiN3.Provider.Mqtt.O3Object.Controller.PublisherController, ORiN3.Provider.MQTT",
+          "option": {
+            "@Version": "1.0.0", "IP Address": "192.168.1.5", "Port Number": 8883, "Protocol Version": 1, "Client ID": "azemichi-exporter-pub",
+            "Use Credential": "True", "Username": "bblp", "Password": { "fromFile": "secrets/a1mini_password.txt" },
+            "Use Certificate": "True", "CA Path": "certs/bbl_ca_root.pem", "Certificate Path": "certs/dummy_client.pfx",
+            "SNI Hostname": "<printer serial number>", "Certificate Revocation Enabled": "False", "Self Signed Certificate Allowed": "True"
+          },
+          "connect": true,
+          "writes": [
+            {
+              "name": "Request",
+              "type": "ORiN3.Provider.Mqtt.O3Object.Variable.StringMessageVariable, ORiN3.Provider.MQTT",
+              "option": { "@Version": "1.0.0", "Topic": "device/<printer serial number>/request" },
+              "message": "{\"pushing\":{\"sequence_id\":\"0\",\"command\":\"pushall\"}}",
+              "every": "10m"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
