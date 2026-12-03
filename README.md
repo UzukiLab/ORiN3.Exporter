@@ -63,7 +63,7 @@ scrape_configs:
     {
       "name": "switchbot",                   // source ラベルになる
       "id": "EF3AD9B9-B20B-4FB1-B852-CCA74557F2A0",
-      "version": "1.0.0-beta.1",
+      "version": "1.0.0-beta.2",
       "objects": [ /* Controller の木構造 */ ]
     }
   ]
