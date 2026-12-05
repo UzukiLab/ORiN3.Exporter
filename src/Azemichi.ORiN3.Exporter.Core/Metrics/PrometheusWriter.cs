@@ -7,6 +7,7 @@ public static class PrometheusWriter
 {
     public const string ContentType = "text/plain; version=0.0.4; charset=utf-8";
 
+    /// <remarks>Lines always end with LF: the text format does not allow CR (TextWriter.NewLine is CRLF on Windows).</remarks>
     public static void Write(TextWriter writer, IReadOnlyList<MetricFamily> families)
     {
         foreach (var f in families)
@@ -18,16 +19,17 @@ public static class PrometheusWriter
                 writer.Write(' ');
                 writer.Write(f.Help.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal));
             }
-            writer.WriteLine();
+            writer.Write('\n');
             writer.Write("# TYPE ");
             writer.Write(f.Name);
-            writer.WriteLine(f.Type == MetricType.Counter ? " counter" : " gauge");
+            writer.Write(f.Type == MetricType.Counter ? " counter\n" : " gauge\n");
             foreach (var s in f.Samples)
             {
                 writer.Write(f.Name);
                 writer.Write(s.Labels.ToString());
                 writer.Write(' ');
-                writer.WriteLine(Format(s.Value));
+                writer.Write(Format(s.Value));
+                writer.Write('\n');
             }
         }
     }

@@ -10,9 +10,22 @@ public class MetricRegistryTests
 
     private static string Text(MetricRegistry r)
     {
-        var w = new StringWriter { NewLine = "\n" };
+        var w = new StringWriter();
         PrometheusWriter.Write(w, r.Snapshot());
         return w.ToString();
+    }
+
+    [Fact]
+    public void 改行はどのOSでもLFだけ()
+    {
+        // Prometheus rejects "gauge\r" (found on Windows, where TextWriter.NewLine is CRLF).
+        var r = new MetricRegistry(_time);
+        r.Describe("env_temperature_celsius", MetricType.Gauge, "Air temperature.");
+        r.Set("env_temperature_celsius", Balcony, 21.3);
+        var w = new StringWriter { NewLine = "\r\n" };
+        PrometheusWriter.Write(w, r.Snapshot());
+        Assert.DoesNotContain('\r', w.ToString());
+        Assert.EndsWith("21.3\n", w.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
