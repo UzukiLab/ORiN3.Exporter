@@ -34,7 +34,7 @@ public sealed class SourceRunner
         _time = time;
         _log = log ?? (_ => { });
         _source = Labels.Of(("source", provider.Name));
-        registry.Describe(UpMetric, MetricType.Gauge, "1 while the exporter is connected to the provider and its objects are built.");
+        registry.Describe(UpMetric, MetricType.Gauge, "1 while the exporter is connected to the provider and its objects are built.", neverStale: true);
         registry.Describe(UpdatesMetric, MetricType.Counter, "Series values written from ORiN3 reads and notifications.");
         registry.Describe(ErrorsMetric, MetricType.Counter, "Failures by reason: start, read, write, payload, event.");
     }

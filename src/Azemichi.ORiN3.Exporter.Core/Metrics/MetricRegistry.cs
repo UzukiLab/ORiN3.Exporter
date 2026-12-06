@@ -21,6 +21,7 @@ public sealed partial class MetricRegistry
     {
         public MetricType Type { get; } = type;
         public string Help { get; set; } = help;
+        public bool NeverStale { get; set; }
         public Dictionary<Labels, (double Value, DateTimeOffset Updated)> Series { get; } = [];
     }
 
@@ -32,9 +33,18 @@ public sealed partial class MetricRegistry
 
     public static bool IsValidName(string name) => !string.IsNullOrEmpty(name) && NamePattern().IsMatch(name);
 
-    public void Describe(string name, MetricType type, string help)
+    /// <param name="neverStale">
+    /// Keep the series even when they are not updated (state that is set once and stays true, such as the exporter's own
+    /// "source up"). Device values must stay stale-able so that a silent device disappears.
+    /// </param>
+    public void Describe(string name, MetricType type, string help, bool neverStale = false)
     {
-        lock (_lock) GetFamily(name, type).Help = help ?? "";
+        lock (_lock)
+        {
+            var f = GetFamily(name, type);
+            f.Help = help ?? "";
+            f.NeverStale = neverStale;
+        }
     }
 
     public void Set(string name, Labels labels, double value)
@@ -65,7 +75,7 @@ public sealed partial class MetricRegistry
         var removed = 0;
         lock (_lock)
         {
-            foreach (var f in _families.Values.Where(f => f.Type == MetricType.Gauge))
+            foreach (var f in _families.Values.Where(f => f.Type == MetricType.Gauge && !f.NeverStale))
             {
                 foreach (var key in f.Series.Where(s => s.Value.Updated < limit).Select(s => s.Key).ToList())
                 {

@@ -140,4 +140,18 @@ public class MetricRegistryTests
         r.Describe("unused", MetricType.Gauge, "nothing yet");
         Assert.Equal("", Text(r));
     }
+
+    [Fact]
+    public void 古い値の削除から外せる()
+    {
+        // The exporter's own "source up" is set once at start; it must not vanish after staleAfter (healthz said "down").
+        var r = new MetricRegistry(_time);
+        r.Describe("orin3_exporter_source_up", MetricType.Gauge, "up", neverStale: true);
+        r.Describe("env_temperature_celsius", MetricType.Gauge, "t");
+        r.Set("orin3_exporter_source_up", Labels.Of(("source", "switchbot")), 1);
+        r.Set("env_temperature_celsius", Balcony, 20);
+        _time.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal(1, r.RemoveStale(TimeSpan.FromMinutes(15)));
+        Assert.Equal(["orin3_exporter_source_up"], r.Snapshot().Select(f => f.Name));
+    }
 }
