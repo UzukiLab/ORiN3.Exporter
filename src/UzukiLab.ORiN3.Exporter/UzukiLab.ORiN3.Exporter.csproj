@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The exporter process: reads the configuration, drives ORiN3 providers through the Remote Engine and serves
+       /metrics (Prometheus text format) and /healthz. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>UzukiLab.ORiN3.Exporter</AssemblyName>
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Message.Client.ORiN3.RemoteEngine" Version="1.2.9" />
+    <PackageReference Include="Message.Client.ORiN3.Provider" Version="1.1.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\UzukiLab.ORiN3.Exporter.Core\UzukiLab.ORiN3.Exporter.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\exporter.sample.json" Link="exporter.sample.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

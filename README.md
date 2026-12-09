@@ -1,4 +1,4 @@
-# Azemichi.ORiN3.Exporter
+# UzukiLab.ORiN3.Exporter
 
 ORiN3 プロバイダーから値を集めて、Prometheus 形式（`/metrics`）で公開する中継アプリです。
 Prometheus がこれを定期的に取り込み、Grafana で複数の機器をまとめて見える化します。
@@ -6,7 +6,7 @@ Prometheus がこれを定期的に取り込み、Grafana で複数の機器を�
 ```
 機器 ──(BLE / MQTT など)── ORiN3 プロバイダー ── Remote Engine
                                      │
-                         Azemichi.ORiN3.Exporter  ── /metrics ──> Prometheus ──> Grafana
+                         UzukiLab.ORiN3.Exporter  ── /metrics ──> Prometheus ──> Grafana
 ```
 
 - プロバイダーごとの処理は**設定ファイルだけ**で決まります。アプリにはプロバイダー固有のコードがありません。
@@ -28,10 +28,10 @@ Prometheus がこれを定期的に取り込み、Grafana で複数の機器を�
 
 ```powershell
 # 設定ファイルの確認だけ
-Azemichi.ORiN3.Exporter.exe exporter.json --check
+UzukiLab.ORiN3.Exporter.exe exporter.json --check
 
 # 起動（既定では http://0.0.0.0:9464 で待ち受け）
-Azemichi.ORiN3.Exporter.exe exporter.json
+UzukiLab.ORiN3.Exporter.exe exporter.json
 ```
 
 | URL | 内容 |
@@ -62,8 +62,8 @@ scrape_configs:
   "providers": [
     {
       "name": "switchbot",                   // source ラベルになる
-      "id": "EF3AD9B9-B20B-4FB1-B852-CCA74557F2A0",
-      "version": "1.0.0-beta.2",
+      "id": "712BDE73-863E-4146-9542-364715B7909B",
+      "version": "1.0.0-beta.3",
       "objects": [ /* Controller の木構造 */ ]
     }
   ]
@@ -157,8 +157,8 @@ dotnet build
 dotnet test
 ```
 
-- `src/Azemichi.ORiN3.Exporter.Core` … 設定・変換・指標・実行ループ。ORiN3 に依存せず、テストではフェイクを使います
-- `src/Azemichi.ORiN3.Exporter` … ORiN3 クライアントとの接続、HTTP 公開
+- `src/UzukiLab.ORiN3.Exporter.Core` … 設定・変換・指標・実行ループ。ORiN3 に依存せず、テストではフェイクを使います
+- `src/UzukiLab.ORiN3.Exporter` … ORiN3 クライアントとの接続、HTTP 公開
 - `tests/` … 単体テスト（A1 mini の実機レポートを使ったテストを含む）
 
 ## 確認状況
